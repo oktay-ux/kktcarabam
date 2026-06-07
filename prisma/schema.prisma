@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  bireysel
+  galeri
+  admin
+}
+
+enum Currency {
+  GBP
+  TRY
+  EUR
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model User {
+  id          String   @id @default(cuid())
+  name        String
+  email       String   @unique
+  password    String
+  role        UserRole @default(bireysel)
+  is_verified Boolean  @default(false)
+  username    String?  @unique
+  phone       String?
+  address     String?
+  cover_image String?
+  avatar      String?
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  cars     Car[]
+  comments Comment[]
+  likes    Like[]
+
+  @@map("users")
+}
+
+model Car {
+  id           String   @id @default(cuid())
+  user_id      String
+  brand        String
+  model        String
+  year         Int
+  mileage      Int      @default(0)
+  price        Float
+  currency     Currency @default(TRY)
+  description  String?
+  images       String[] @default([])
+  fuel_type    String?
+  transmission String?
+  body_type    String?
+  color        String?
+  is_active    Boolean  @default(true)
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  user     User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  comments Comment[]
+  likes    Like[]
+
+  @@index([user_id])
+  @@index([brand])
+  @@index([year])
+  @@index([price])
+  @@index([created_at])
+  @@map("cars")
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  car_id     String
+  user_id    String
+  content    String
+  created_at DateTime @default(now())
+
+  car  Car  @relation(fields: [car_id], references: [id], onDelete: Cascade)
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([car_id])
+  @@map("comments")
+}
+
+model Like {
+  id      String @id @default(cuid())
+  car_id  String
+  user_id String
+
+  car  Car  @relation(fields: [car_id], references: [id], onDelete: Cascade)
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([car_id, user_id])
+  @@index([car_id])
+  @@map("likes")
+}
