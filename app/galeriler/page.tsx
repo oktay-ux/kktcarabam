@@ -1,21 +1,16 @@
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
-import VerifiedBadge from "@/components/VerifiedBadge";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Galeriler — KKTCarabam",
-  description: "KKTCarabam doğrulanmış araç galerileri listesi. Tüm yetkili satıcılar burada.",
+  description: "KKTCarabam yetkili araç galerileri. Tüm doğrulanmış satıcılar.",
 };
 
 async function getGaleriler() {
   return prisma.user.findMany({
     where: { role: "galeri" },
-    include: {
-      _count: {
-        select: { cars: { where: { is_active: true } } },
-      },
-    },
+    include: { _count: { select: { cars: { where: { is_active: true } } } } },
     orderBy: [{ is_verified: "desc" }, { created_at: "asc" }],
   });
 }
@@ -26,114 +21,108 @@ export default async function GalerilerPage() {
   const others   = galeriler.filter((g) => !g.is_verified);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-10">
+    <div style={{ background: "#F8FAFC", minHeight: "100vh" }}>
       {/* Başlık */}
-      <div className="mb-10">
-        <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 rounded-full px-4 py-1.5 text-sm text-blue-400 font-medium mb-4">
-          🏢 Galeri Dizini
+      <div style={{ background: "#FFFFFF", borderBottom: "1px solid #E2E8F0" }}>
+        <div className="max-w-7xl mx-auto px-4 py-8">
+          <h1 style={{ color: "#0F172A", fontWeight: 800, fontSize: "28px", marginBottom: "4px" }}>Galeriler</h1>
+          <p style={{ color: "#64748B", fontSize: "14px" }}>{galeriler.length} galeri · {verified.length} doğrulanmış</p>
         </div>
-        <h1 className="text-4xl font-black text-white mb-2">
-          Yetkili <span className="text-indigo-400">Galeriler</span>
-        </h1>
-        <p className="text-gray-400">
-          {galeriler.length} galeri · {verified.length} doğrulanmış
-        </p>
       </div>
 
-      {/* Doğrulanmış Galeriler */}
-      {verified.length > 0 && (
-        <div className="mb-12">
-          <div className="flex items-center gap-2 mb-5">
-            <span className="text-sm font-bold text-blue-400 uppercase tracking-widest">✓ Doğrulanmış Galeriler</span>
-            <div className="flex-1 h-px bg-blue-500/20" />
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        {verified.length > 0 && (
+          <div style={{ marginBottom: "32px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
+              <span style={{ color: "#2563EB", fontSize: "12px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>✓ Doğrulanmış Galeriler</span>
+              <div style={{ flex: 1, height: "1px", background: "#DBEAFE" }} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {verified.map((g) => <GaleriCard key={g.id} galeri={g} />)}
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {verified.map((g) => (
-              <GaleriCard key={g.id} galeri={g} />
-            ))}
-          </div>
-        </div>
-      )}
+        )}
 
-      {/* Diğer Galeriler */}
-      {others.length > 0 && (
-        <div>
-          <div className="flex items-center gap-2 mb-5">
-            <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Diğer Galeriler</span>
-            <div className="flex-1 h-px bg-white/5" />
+        {others.length > 0 && (
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
+              <span style={{ color: "#94A3B8", fontSize: "12px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>Diğer Galeriler</span>
+              <div style={{ flex: 1, height: "1px", background: "#E2E8F0" }} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {others.map((g) => <GaleriCard key={g.id} galeri={g} />)}
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {others.map((g) => (
-              <GaleriCard key={g.id} galeri={g} />
-            ))}
-          </div>
-        </div>
-      )}
+        )}
 
-      {galeriler.length === 0 && (
-        <div className="text-center py-24 bg-gray-900 rounded-2xl border border-white/5">
-          <div className="text-5xl mb-3">🏢</div>
-          <p className="text-gray-400">Henüz kayıtlı galeri bulunmuyor.</p>
-        </div>
-      )}
+        {galeriler.length === 0 && (
+          <div style={{ background: "#FFFFFF", border: "1px solid #E2E8F0", borderRadius: "12px", textAlign: "center", padding: "80px 20px" }}>
+            <div style={{ fontSize: "48px", marginBottom: "12px" }}>🏢</div>
+            <p style={{ color: "#94A3B8" }}>Henüz kayıtlı galeri bulunmuyor.</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-function GaleriCard({ galeri }: { galeri: { id: string; name: string; username: string | null; is_verified: boolean; phone: string | null; address: string | null; avatar: string | null; _count: { cars: number } } }) {
+function GaleriCard({ galeri }: {
+  galeri: {
+    id: string; name: string; username: string | null; is_verified: boolean;
+    phone: string | null; address: string | null; avatar: string | null;
+    _count: { cars: number };
+  }
+}) {
   return (
     <Link
       href={galeri.username ? `/galeri/${galeri.username}` : "#"}
-      className="group block bg-gray-900 rounded-2xl border border-white/5 hover:border-indigo-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-indigo-500/10 overflow-hidden"
+      className="group block"
+      style={{ textDecoration: "none" }}
     >
-      {/* Top bar */}
-      <div className="h-16 bg-gradient-to-r from-indigo-900/50 to-purple-900/30 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_left,rgba(99,102,241,0.3),transparent_60%)]" />
-      </div>
+      <div style={{
+        background: "#FFFFFF", border: "1px solid #E2E8F0", borderRadius: "12px",
+        overflow: "hidden", transition: "box-shadow 0.2s, transform 0.2s",
+      }} className="hover:shadow-md hover:-translate-y-0.5">
+        {/* Üst bant */}
+        <div style={{ height: "6px", background: galeri.is_verified ? "#DC2626" : "#E2E8F0" }} />
 
-      <div className="p-5 -mt-8 relative">
-        {/* Avatar */}
-        <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center text-2xl font-black text-white mb-3 border-2 border-gray-900 shadow-lg">
-          {galeri.avatar ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={galeri.avatar} alt={galeri.name} className="w-full h-full object-cover rounded-xl" />
-          ) : (
-            galeri.name[0]?.toUpperCase()
-          )}
-        </div>
-
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <div>
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="font-bold text-white group-hover:text-indigo-300 transition-colors">
-                {galeri.name}
-              </span>
-              {galeri.is_verified && <VerifiedBadge />}
+        <div style={{ padding: "18px" }}>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px", marginBottom: "12px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <div style={{
+                width: "44px", height: "44px", borderRadius: "10px",
+                background: "#F1F5F9", color: "#0F172A",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontWeight: 800, fontSize: "18px",
+              }}>
+                {galeri.name[0]?.toUpperCase()}
+              </div>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  <span style={{ color: "#0F172A", fontWeight: 700, fontSize: "15px" }} className="group-hover:text-red-600 transition-colors">
+                    {galeri.name}
+                  </span>
+                  {galeri.is_verified && (
+                    <svg style={{ width: "15px", height: "15px", fill: "#2563EB", flexShrink: 0 }} viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clipRule="evenodd" />
+                    </svg>
+                  )}
+                </div>
+                {galeri.address && <div style={{ color: "#94A3B8", fontSize: "12px" }}>📍 {galeri.address}</div>}
+              </div>
             </div>
-            {galeri.address && (
-              <span className="text-xs text-gray-500 flex items-center gap-1">
-                📍 {galeri.address}
-              </span>
-            )}
+            <span style={{ background: "#FEF2F2", color: "#DC2626", borderRadius: "6px", padding: "3px 10px", fontSize: "12px", fontWeight: 700, flexShrink: 0 }}>
+              {galeri._count.cars} araç
+            </span>
           </div>
-          <span className="flex-shrink-0 text-xs font-bold bg-indigo-500/10 text-indigo-400 px-2.5 py-1 rounded-full">
-            {galeri._count.cars} araç
-          </span>
-        </div>
 
-        {galeri.phone && (
-          <div className="text-xs text-gray-500 flex items-center gap-1.5">
-            📞 {galeri.phone}
+          {galeri.phone && <div style={{ color: "#64748B", fontSize: "13px", marginBottom: "12px" }}>📞 {galeri.phone}</div>}
+
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <span style={{ color: "#DC2626", fontSize: "13px", fontWeight: 600 }} className="group-hover:underline">
+              Profili Gör →
+            </span>
           </div>
-        )}
-
-        <div className="mt-4 flex items-center justify-between">
-          <span className="text-xs text-gray-600">
-            {galeri.is_verified ? "✓ Doğrulanmış" : "Galeri"}
-          </span>
-          <span className="text-xs text-indigo-400 group-hover:translate-x-1 transition-transform">
-            Profili Gör →
-          </span>
         </div>
       </div>
     </Link>

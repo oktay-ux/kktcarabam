@@ -1,34 +1,38 @@
 import Link from "next/link";
 import { Car, User } from "@prisma/client";
-import VerifiedBadge from "./VerifiedBadge";
 
 type CarWithUser = Car & {
   user: Pick<User, "id" | "name" | "username" | "role" | "is_verified">;
   _count: { comments: number; likes: number };
 };
 
-const currencySymbol: Record<string, string> = {
-  GBP: "£",
-  TRY: "₺",
-  EUR: "€",
-};
+const currencySymbol: Record<string, string> = { GBP: "£", TRY: "₺", EUR: "€" };
 
-const fuelEmoji: Record<string, string> = {
-  Benzin: "⛽",
-  Dizel: "🛢️",
-  Hibrit: "⚡",
-  Elektrik: "🔋",
+const fuelColors: Record<string, string> = {
+  Benzin: "#F59E0B",
+  Dizel: "#3B82F6",
+  Hibrit: "#10B981",
+  Elektrik: "#8B5CF6",
+  LPG: "#F97316",
 };
 
 export default function CarCard({ car }: { car: CarWithUser }) {
   const symbol = currencySymbol[car.currency] || "₺";
-  const formattedPrice = `${symbol}${car.price.toLocaleString("tr-TR")}`;
 
   return (
     <Link href={`/arac/${car.id}`} className="group block">
-      <div className="relative bg-gray-900 rounded-2xl overflow-hidden border border-white/5 hover:border-indigo-500/40 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-indigo-500/10">
-        {/* Photo */}
-        <div className="relative h-52 bg-gradient-to-br from-gray-800 to-gray-900 overflow-hidden">
+      <div
+        style={{
+          background: "#FFFFFF",
+          border: "1px solid #E2E8F0",
+          borderRadius: "12px",
+          overflow: "hidden",
+          transition: "box-shadow 0.2s, transform 0.2s",
+        }}
+        className="hover:shadow-lg hover:-translate-y-0.5"
+      >
+        {/* Fotoğraf */}
+        <div style={{ background: "#F1F5F9", height: "200px", position: "relative", overflow: "hidden" }}>
           {car.images && car.images.length > 0 ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -37,64 +41,81 @@ export default function CarCard({ car }: { car: CarWithUser }) {
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-6xl opacity-20 group-hover:opacity-30 transition-opacity">
-              🚗
+            <div className="w-full h-full flex flex-col items-center justify-center gap-1">
+              <span style={{ fontSize: "40px", opacity: 0.2 }}>🚗</span>
+              <span style={{ color: "#CBD5E1", fontSize: "12px" }}>Fotoğraf yok</span>
             </div>
           )}
-          {/* Overlay gradient */}
-          <div className="absolute inset-0 bg-gradient-to-t from-gray-900/60 to-transparent" />
 
-          {/* Price badge */}
-          <div className="absolute bottom-3 left-3">
-            <span className="bg-indigo-600/90 backdrop-blur-sm text-white text-sm font-bold px-3 py-1 rounded-full">
-              {formattedPrice}
-            </span>
+          {/* Fiyat etiketi */}
+          <div style={{
+            position: "absolute", bottom: "10px", left: "10px",
+            background: "#DC2626", color: "white",
+            padding: "4px 10px", borderRadius: "6px",
+            fontSize: "14px", fontWeight: 700,
+          }}>
+            {symbol}{car.price.toLocaleString("tr-TR")}
           </div>
 
-          {/* Photo count */}
-          {car.images && car.images.length > 1 && (
-            <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-sm text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
-              📷 {car.images.length}
+          {/* Yakıt tipi etiketi */}
+          {car.fuel_type && (
+            <div style={{
+              position: "absolute", top: "10px", right: "10px",
+              background: fuelColors[car.fuel_type] || "#64748B",
+              color: "white",
+              padding: "2px 8px", borderRadius: "20px",
+              fontSize: "11px", fontWeight: 600,
+            }}>
+              {car.fuel_type}
             </div>
           )}
         </div>
 
-        {/* Body */}
-        <div className="p-4">
-          <div className="text-xs text-indigo-400 font-semibold uppercase tracking-widest mb-1">
+        {/* İçerik */}
+        <div style={{ padding: "14px 16px" }}>
+          <div style={{ color: "#64748B", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "2px" }}>
             {car.brand}
           </div>
-          <h3 className="font-bold text-white text-lg leading-tight mb-2 group-hover:text-indigo-200 transition-colors">
+          <h3 style={{ color: "#0F172A", fontWeight: 700, fontSize: "16px", marginBottom: "8px" }}
+            className="group-hover:text-red-600 transition-colors line-clamp-1">
             {car.model}
           </h3>
 
-          {/* Specs row */}
-          <div className="flex items-center gap-3 text-xs text-gray-400 mb-3">
-            <span className="flex items-center gap-1">
-              📅 {car.year}
-            </span>
-            <span className="flex items-center gap-1">
-              🛣️ {car.mileage.toLocaleString("tr-TR")} km
-            </span>
-            {car.fuel_type && (
-              <span className="flex items-center gap-1">
-                {fuelEmoji[car.fuel_type] || "⛽"} {car.fuel_type}
-              </span>
-            )}
+          {/* Özellikler */}
+          <div style={{ display: "flex", gap: "12px", marginBottom: "12px" }}>
+            <span style={{ color: "#64748B", fontSize: "13px" }}>📅 {car.year}</span>
+            <span style={{ color: "#64748B", fontSize: "13px" }}>🛣 {car.mileage.toLocaleString("tr-TR")} km</span>
+            {car.transmission && <span style={{ color: "#64748B", fontSize: "13px" }}>⚙️ {car.transmission}</span>}
           </div>
 
-          {/* Footer */}
-          <div className="flex items-center justify-between border-t border-white/5 pt-3">
-            <div className="flex items-center gap-1.5">
-              <div className="w-6 h-6 rounded-full bg-indigo-900 flex items-center justify-center text-xs">
+          {/* Satıcı */}
+          <div style={{
+            borderTop: "1px solid #F1F5F9",
+            paddingTop: "10px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <div style={{
+                width: "24px", height: "24px", borderRadius: "50%",
+                background: car.user.role === "galeri" ? "#DBEAFE" : "#F1F5F9",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontSize: "11px", fontWeight: 700,
+                color: car.user.role === "galeri" ? "#2563EB" : "#64748B",
+              }}>
                 {car.user.name[0]}
               </div>
-              <span className="text-xs text-gray-400">{car.user.name}</span>
-              {car.user.is_verified && <VerifiedBadge size="sm" />}
+              <span style={{ fontSize: "12px", color: "#64748B" }}>{car.user.name}</span>
+              {car.user.is_verified && (
+                <svg style={{ width: "14px", height: "14px", color: "#2563EB", fill: "#2563EB" }} viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clipRule="evenodd" />
+                </svg>
+              )}
             </div>
-            <div className="flex items-center gap-3 text-xs text-gray-500">
+            <div style={{ display: "flex", gap: "8px", fontSize: "12px", color: "#94A3B8" }}>
               <span>💬 {car._count.comments}</span>
-              <span>❤️ {car._count.likes}</span>
+              <span>❤ {car._count.likes}</span>
             </div>
           </div>
         </div>
